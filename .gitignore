@@ -1,0 +1,9 @@
+# дані з пристрою: серійники, MAC, відбитки — не публікувати
+recon/out/
+stock/
+*.ko
+*.img
+*.zip
+.DS_Store
+csbuild/
+out/
