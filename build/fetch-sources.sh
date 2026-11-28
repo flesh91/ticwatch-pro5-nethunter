@@ -36,7 +36,9 @@ fetch msm-kernel                 kernel/msm                          88fb410ab1f
 fetch wlan/qcacld-3.0            kernel/msm-modules/qcacld           d3fb533af00439e76d2d3c1d98ebe26451f061f5  # містить 7b2dc5e47e2f "Release 2.0.9.22D"
 fetch wlan/qca-wifi-host-cmn     kernel/msm-modules/qca-wfi-host-cmn f63d496526d98d04ec8a5e0ff8389125016abf51
 fetch wlan/platform              kernel/msm-modules/wlan-platform    d2c9f271b42ecb1eae847ba696bc3e8240644978
-fetch wlan/fw-api                kernel/msm-modules/wlan-fw-api      d6e19328d9070a2a0bd96978e90ddb157ba98423
+# fw-api: не з релізу .030 (там ревізія WMI 1473), а коміт "fw-api: CL 26614150" (2024-05-13) з
+# ревізією 1482 — саме вона вшита у стоковий модуль (init_cmd_send_tlv, 0x5ca).
+fetch wlan/fw-api                kernel/msm-modules/wlan-fw-api      d66d9e683dc6f0b7afa8d65c28089540ff2d155b
 
 echo
 grep -E 'QWLAN_VERSIONSTR' wlan/qcacld-3.0/core/mac/inc/qwlan_version.h

@@ -7,3 +7,4 @@ stock/
 .DS_Store
 csbuild/
 out/
+recon/monitor/nhmoncap

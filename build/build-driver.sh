@@ -2,7 +2,7 @@
 # Збирає qca_cld3_wlan.ko (qcacld-3.0 2.0.9.22D, Adrastea/monaco) як зовнішній модуль усередині
 # контейнера збірки, проти виходу kernel-prep.sh.
 #
-#   docker run --rm -e TAG=<ім'я> [-e PROFILE=default|monaco_gki_wlan] \
+#   docker run --rm -e TAG=<ім'я> [-e PROFILE=wear|default|monaco_gki_wlan] \
 #     -v <csbuild>:/cs -v <цей каталог build>:/h nh-kbuild bash /h/build-driver.sh
 #
 # Дерево драйвера: /cs/wlan/qcacld-3.0, або /cs/wlan-$TAG/qcacld-3.0, якщо такий каталог є
@@ -10,7 +10,7 @@
 # (рядок компіляції для звірки макросів), qcacld-$TAG.log.
 set -o pipefail
 : "${TAG:?задайте TAG}"
-PROFILE="${PROFILE:-default}"
+PROFILE="${PROFILE:-wear}"
 # Vermagic стокових модулів годинника (uname -r). З MODVERSIONS ядро порівнює лише хвіст рядка,
 # але хай збігається повністю.
 UTS="${UTS_RELEASE:-5.15.144-android13-8-gc8ae98590581-ab151}"
@@ -24,15 +24,24 @@ A=(ARCH=arm64 LLVM=1 LLVM_IAS=1); J="$(nproc)"
 : > "$LOG"; cd "$SRC" || exit 2
 [ -s "$OUT/Module.symvers" ] && [ -s "$PLATSYM" ] || { echo "!! спершу kernel-prep.sh"; exit 3; }
 # Профілі:
-#   default          — configs/default_defconfig: Kbuild сам виводить набір функцій з конфігу ядра
-#                      і з опцій платформи нижче. Так збирає Makefile драйвера (MODNAME=qca_cld3_wlan
-#                      "for helium based platform"), і саме так називається стоковий модуль.
-#   monaco_gki_wlan  — defconfig для Bazel/DDK. Через Kbuild дає модуль із нерозв'язаними символами
-#                      (pktlog_*, hdd_debugfs_*): списки об'єктів для нього живуть у .bzl, не в Kbuild.
-# Опції платформи: стоковий модуль залежить від icnss2, cnss_nl, cnss_prealloc і НЕ залежить від
-# cnss_utils (lsmod на годиннику), тому CONFIG_CNSS_UTILS не передаємо.
-PLATOPTS=(CONFIG_CNSS_OUT_OF_TREE=y)
-[ "$PROFILE" = default ] && PLATOPTS+=(CONFIG_ICNSS2=m CONFIG_CNSS_GENL=m CONFIG_WCNSS_MEM_PRE_ALLOC=m)
+#   wear             — configs/wear_defconfig. Ним зібрано стоковий модуль: виробник збирав через
+#                      Makefile драйвера (Kbuild), не через Bazel. Ознаки у стоковому .ko: рядок версії
+#                      з "cld:...; cmn:..." (його формує лише Kbuild), старий TWT, /dev/wlan,
+#                      lock stats, MPC UT, PANIC_ON_BUG. Три останні профіль вмикає сам, бо в ядрі
+#                      годинника CONFIG_SLUB_DEBUG=y. Див. docs/stage2-build.uk.md.
+#   default          — configs/default_defconfig: близький, але з новим TWT, connectivity logging
+#                      і без кількох опцій стокового.
+#   monaco_gki_wlan  — defconfig для Bazel/DDK. Через Kbuild не лінкується: три опції Kbuild читає
+#                      під іншими іменами (CONFIG_REMOVE_PKT_LOG, WLAN_OPEN_SOURCE,
+#                      QCA_WIFI_FTM_NL80211), а cnss_utils вмикає сам defconfig.
+# Опції платформи: стоковий модуль користується icnss2, cnss_nl, cnss_prealloc і НЕ користується
+# cnss_utils, тому CONFIG_CNSS_UTILS не передаємо. Без цих опцій wear розв'язується в інший драйвер.
+# WLAN_CTRL_NAME=wlan: керуючий пристрій /dev/wlan, через який Wi-Fi HAL вмикає драйвер
+# (у стоковому він є; значення підтверджено за рядками модуля).
+# TARGET_BUILD_VARIANT не задаємо: зі значенням user профіль wear прибирає pktlog і crash_inject,
+# а в стоковому є обидва.
+PLATOPTS=(CONFIG_CNSS_OUT_OF_TREE=y WLAN_CTRL_NAME=wlan)
+[ "$PROFILE" != monaco_gki_wlan ] && PLATOPTS+=(CONFIG_ICNSS2=m CONFIG_CNSS_GENL=m CONFIG_WCNSS_MEM_PRE_ALLOC=m)
 MK=(make -C "$SRC" O="$OUT" M="$Q" -j"$J" "${A[@]}"
   WLAN_ROOT="$Q" WLAN_PROFILE="$PROFILE" MODNAME=qca_cld3_wlan DEVNAME=wlan BOARD_PLATFORM=monaco
   CONFIG_QCA_CLD_WLAN=m CONFIG_QCA_WIFI_ISOC=0 CONFIG_QCA_WIFI_2_0=1 "${PLATOPTS[@]}")

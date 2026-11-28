@@ -10,9 +10,9 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 
 | Етап | Що | Стан |
 |---|---|---|
-| 1 | Розвідка на пристрої: ядро/KMI, ABI, bootloader, wlan-модуль, прошивка, діапазони, стоковий монітор | зроблено без root, монітор чекає root — [звіт](docs/stage1-recon.uk.md) |
-| 2a | Збірка базового qcacld-3.0 2.0.9.22D з AOSP під ядро годинника | зібрано, на годиннику не пробувано — [звіт](docs/stage2-build.uk.md) |
-| 2b | Root, звірка зі стоковим `.ko`, монітор стоковим і нашим драйвером | чекає кабель даних — [що відомо про кабель](docs/usb-data-cable.uk.md) |
+| 1 | Розвідка на пристрої: ядро/KMI, ABI, bootloader, wlan-модуль, прошивка, діапазони | зроблено — [звіт](docs/stage1-recon.uk.md) |
+| 2a | Збірка qcacld-3.0 2.0.9.22D, еквівалентна стоковій (Kbuild, профіль `wear`) | зроблено; на годиннику замінює стоковий без перезавантаження — [звіт](docs/stage2-build.uk.md), [підміна](recon/swap/README.uk.md) |
+| 2b | Кабель даних, розблокування, root (Magisk), режим монітора | зроблено: монітор працює (944 кадри за 15 с) — [кабель](docs/usb-data-cable.uk.md), [root](docs/root.uk.md), [монітор](docs/monitor.uk.md) |
 | 2c | Ін'єкція кадрів на Adrastea | оцінка за кодом — [звіт](docs/stage2-injection-portability.uk.md) |
 
 ## Підключення годинника
