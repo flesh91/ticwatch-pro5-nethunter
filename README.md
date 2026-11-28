@@ -1,6 +1,6 @@
 # ticwatch-pro5-nethunter
 
-**English** | [Українська](README.uk.md)
+**English** | [Українська](README.ua.md)
 
 Kali NetHunter on the Mobvoi **TicWatch Pro 5** (`dace`, Snapdragon W5+ Gen 1 / SW5100, `monaco` platform):
 **Wi-Fi monitor mode and 802.11 management-frame injection** on the built-in adapter (WCN3990 / Adrastea, qcacld-3.0 2.0.9.22D).
