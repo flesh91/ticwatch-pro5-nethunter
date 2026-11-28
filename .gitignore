@@ -8,3 +8,4 @@ stock/
 csbuild/
 out/
 recon/monitor/nhmoncap
+wlan-inject/nhinject

@@ -117,7 +117,7 @@ preflight() {   # 0 — можна
   chk "root" '[ "$(id -u)" = 0 ]'
   chk "наш модуль є: $OURS" '[ -s "$OURS" ]'
   chk "стоковий модуль є: $STOCK" '[ -s "$STOCK" ]'
-  chk "зараз завантажено стоковий" '[ "$(which_loaded)" = stock ]'
+  chk "драйвер завантажено (стоковий або наш)" '[ "$(which_loaded)" != none ]'
   chk "стоковим ніхто не користується (refcnt=0)" '[ "$(cat /sys/module/$MOD/refcnt 2>/dev/null)" = 0 ]'
   chk "vermagic нашого збігається з ядром" 'modinfo -F vermagic "$OURS" 2>/dev/null | grep -q "^$(uname -r) "'
   chk "батарея >= $MIN_BATT%" '[ "$(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo 0)" -ge "$MIN_BATT" ]'
