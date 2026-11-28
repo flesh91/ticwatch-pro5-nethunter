@@ -1,56 +1,58 @@
 # ticwatch-pro5-nethunter
 
-Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdragon W5+ Gen 1 / SW5100, платформа `monaco`):
-**режим монітора Wi-Fi і ін'єкція кадрів керування 802.11** на вбудованому адаптері (WCN3990 / Adrastea, qcacld-3.0 2.0.9.22D).
-Через **модуль Magisk**, без кастомного ядра: стокове ядро лишається, підміняється лише модуль драйвера Wi-Fi.
+**English** | [Українська](README.uk.md)
 
-Продовження роботи для Nothing Phone (3), де той самий підхід уже дав монітор та ін'єкцію.
+Kali NetHunter on the Mobvoi **TicWatch Pro 5** (`dace`, Snapdragon W5+ Gen 1 / SW5100, `monaco` platform):
+**Wi-Fi monitor mode and 802.11 management-frame injection** on the built-in adapter (WCN3990 / Adrastea, qcacld-3.0 2.0.9.22D).
+Via a **Magisk module**, no custom kernel: the stock kernel stays, only the Wi-Fi driver module is swapped.
 
-## Стан
+A continuation of the work for the Nothing Phone (3), where the same approach already delivered monitor mode and injection.
 
-| Етап | Що | Стан |
+## Status
+
+| Stage | What | State |
 |---|---|---|
-| 1 | Розвідка на пристрої: ядро/KMI, ABI, bootloader, wlan-модуль, прошивка, діапазони | ✅ — [звіт](docs/stage1-recon.uk.md) |
-| 2a | Збірка qcacld-3.0 2.0.9.22D, еквівалентна стоковій (Kbuild, профіль `wear`) | ✅ замінює стоковий без ребуту — [звіт](docs/stage2-build.uk.md) |
-| 2b | Кабель даних, розблокування, root (Magisk), режим монітора | ✅ монітор працює (944 кадри за 15 с) — [root](docs/root.uk.md), [монітор](docs/monitor.uk.md) |
-| 2c | **Ін'єкція mgmt-кадрів** на Adrastea | ✅ **працює, підтверджено в ефірі** (48/50 deauth спіймано незалежним сніфером) |
-| 3 | **Magisk-модуль** авто-підміни драйвера | ✅ перевірено на пристрої |
+| 1 | On-device recon: kernel/KMI, ABI, bootloader, wlan module, firmware, bands | ✅ — [report](docs/stage1-recon.uk.md) |
+| 2a | Build qcacld-3.0 2.0.9.22D equivalent to stock (Kbuild, `wear` profile) | ✅ replaces stock with no reboot — [report](docs/stage2-build.uk.md) |
+| 2b | Data cable, unlock, root (Magisk), monitor mode | ✅ monitor works (944 frames in 15 s) — [root](docs/root.uk.md), [monitor](docs/monitor.uk.md) |
+| 2c | **Mgmt-frame injection** on Adrastea | ✅ **works, confirmed over the air** (48/50 deauth frames caught by an independent sniffer) |
+| 3 | **Magisk module** auto-swapping the driver | ✅ verified on device |
 
-Лише 2,4 ГГц (`BandCapability=1` у стоковій прошивці).
+2.4 GHz only (`BandCapability=1` in the stock firmware).
 
-## Як це працює
+## How it works
 
-- Своя збірка `qcacld-3.0` (профіль `wear`, еквівалентна стоковій за CRC символів) з патчем ін'єкції (`wlan-inject/`, накладається `apply.sh`).
-- Ін'єкція mgmt-кадрів: прихований AP-vdev + передача через `wmi_mgmt_unified_cmd_send`, важка робота винесена у workqueue (бо `ndo_start_xmit` працює в атомарному контексті).
-- Magisk-модуль після перезавантаження міняє стоковий `qca_cld3_wlan` на inject-збірку (`rmmod` → `insmod`), стокове ядро не чіпається.
+- A custom `qcacld-3.0` build (`wear` profile, equivalent to stock by symbol CRCs) with an injection patch (`wlan-inject/`, applied by `apply.sh`).
+- Mgmt-frame injection: a hidden AP vdev + transmit via `wmi_mgmt_unified_cmd_send`, with heavy work moved to a workqueue (because `ndo_start_xmit` runs in atomic context).
+- After a reboot the Magisk module swaps the stock `qca_cld3_wlan` for the injection build (`rmmod` → `insmod`); the stock kernel is untouched.
 
-## Встановлення
+## Install
 
-> Лише TicWatch Pro 5 (`dace`). Потрібні розблокований bootloader і Magisk (root). Процес стирає дані при розблокуванні — див. [docs/root.uk.md](docs/root.uk.md).
+> TicWatch Pro 5 (`dace`) only. Requires an unlocked bootloader and Magisk (root). Unlocking wipes data — see [docs/root.uk.md](docs/root.uk.md).
 
-1. Візьми `ticwatch-inject-vX.Y.zip` з [Releases](../../releases).
-2. Встанови як звичайний Magisk-модуль: `magisk --install-module ticwatch-inject-vX.Y.zip` (або через застосунок Magisk → Modules → Install from storage).
-3. **Перезавантаж** годинник. Після буту модуль сам підмінить драйвер; лог — `/data/adb/modules/ticwatch_inject/swap.log`.
-4. Перевірка: `cat /sys/module/qca_cld3_wlan/coresize` має показати inject-збірку (менший розмір, ніж стоковий).
+1. Grab `ticwatch-inject-vX.Y.zip` from [Releases](../../releases).
+2. Install it as a regular Magisk module: `magisk --install-module ticwatch-inject-vX.Y.zip` (or Magisk app → Modules → Install from storage).
+3. **Reboot** the watch. After boot the module swaps the driver itself; log at `/data/adb/modules/ticwatch_inject/swap.log`.
+4. Check: `cat /sys/module/qca_cld3_wlan/coresize` should show the injection build (smaller than stock).
 
-Вимкнути — вимкни/видали модуль у Magisk і перезавантаж: повернеться стоковий драйвер.
+To disable — turn off/remove the module in Magisk and reboot: the stock driver comes back.
 
-## Збірка з джерел
+## Build from source
 
-Драйвер і модуль збираються без годинника (потрібен Docker). Джерела й кроки — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); патч ін'єкції — `wlan-inject/apply.sh`; пакування модуля — `build/make-magisk-zip.sh`.
+The driver and module build without the watch (Docker required). Sources and steps — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); the injection patch — `wlan-inject/apply.sh`; module packaging — `build/make-magisk-zip.sh`.
 
-## Підключення годинника (adb по Wi-Fi)
+## Connecting the watch (adb over Wi-Fi)
 
-1. На годиннику: Налаштування → Система → Про пристрій → Версії → 7 разів торкнутися «Номер збірки».
-2. Параметри розробника → увімкнути **Налагодження ADB** і **Налагодження через Wi-Fi**.
-3. Годинник і комп'ютер — в одній мережі:
+1. On the watch: Settings → System → About → Versions → tap "Build number" 7 times.
+2. Developer options → enable **ADB debugging** and **Wireless debugging**.
+3. Watch and computer on the same network:
    ```bash
-   adb pair <IP>:<порт-пейрингу> <код>
-   adb connect <IP>:<порт-Wireless-debugging>
+   adb pair <IP>:<pairing-port> <code>
+   adb connect <IP>:<wireless-debugging-port>
    ```
 
-## ⚠️ Лише авторизоване використання
+## ⚠️ Authorized use only
 
-Цей інструмент передає кадри керування 802.11 (зокрема deauth) і призначений для досліджень безпеки й навчання.
-**Передавай і захоплюй трафік лише у Wi-Fi-мережах, які належать тобі або на тестування яких ти маєш явний письмовий дозвіл.**
-Ін'єкція/deauth у чужих мережах у більшості юрисдикцій незаконна. Відповідальність за використання — на тобі.
+This tool transmits 802.11 management frames (including deauth) and is meant for security research and education.
+**Transmit and capture only on Wi-Fi networks you own or have explicit written permission to test.**
+Injection/deauth on networks you do not own is illegal in most jurisdictions. You are responsible for how you use it.
