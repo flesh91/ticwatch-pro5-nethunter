@@ -17,6 +17,7 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 | 2b | Кабель даних, розблокування, root (Magisk), режим монітора | ✅ монітор працює (944 кадри за 15 с) — [root](docs/root.uk.md), [монітор](docs/monitor.uk.md) |
 | 2c | **Ін'єкція mgmt-кадрів** на Adrastea | ✅ **працює, підтверджено в ефірі** (48/50 deauth спіймано незалежним сніфером) |
 | 3 | **Magisk-модуль** авто-підміни драйвера | ✅ перевірено на пристрої |
+| 4 | **NetHunter userland** (Kali chroot + застосунок/термінал) | ✅ працює — див. [nethunter/](nethunter/) |
 
 Лише 2,4 ГГц (`BandCapability=1` у стоковій прошивці).
 

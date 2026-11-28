@@ -17,6 +17,7 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 | 2b | Data cable, unlock, root (Magisk), monitor mode | ✅ monitor works (944 frames in 15 s) — [root](docs/root.uk.md), [monitor](docs/monitor.uk.md) |
 | 2c | **Mgmt-frame injection** on Adrastea | ✅ **works, confirmed over the air** (48/50 deauth frames caught by an independent sniffer) |
 | 3 | **Magisk module** auto-swapping the driver | ✅ verified on device |
+| 4 | **NetHunter userland** (Kali chroot + app/terminal) | ✅ working — see [nethunter/](nethunter/) |
 
 2.4 GHz only (`BandCapability=1` in the stock firmware).
 
