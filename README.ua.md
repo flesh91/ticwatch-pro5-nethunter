@@ -1,6 +1,6 @@
 # ticwatch-pro5-nethunter
 
-[English](README.md) | **Українська**
+[English](README.md) | **Ukrainian**
 
 Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdragon W5+ Gen 1 / SW5100, платформа `monaco`):
 **режим монітора Wi-Fi і ін'єкція кадрів керування 802.11** на вбудованому адаптері (WCN3990 / Adrastea, qcacld-3.0 2.0.9.22D).
