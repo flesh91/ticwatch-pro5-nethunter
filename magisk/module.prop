@@ -3,4 +3,4 @@ name=TicWatch Pro 5 Wi-Fi monitor + inject
 version=v0.1
 versionCode=1
 author=flesh91
-description=Підміняє стоковий qca_cld3_wlan на збірку з монітор-режимом і ін'єкцією 802.11 mgmt-кадрів (WCN3990, qcacld 2.0.9.22D). Лише TicWatch Pro 5 (dace/monaco). Після встановлення перезавантаж годинник.
+description=Replaces the stock qca_cld3_wlan with a build that has monitor mode and 802.11 mgmt-frame injection (WCN3990, qcacld 2.0.9.22D). TicWatch Pro 5 only (dace/monaco). Reboot the watch after installing.

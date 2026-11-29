@@ -6,7 +6,7 @@ umask 022
 ui_print() { echo "$1"; }
 require_new_magisk() {
   ui_print "*******************************"
-  ui_print " Потрібен Magisk v20.4+ ! "
+  ui_print " Magisk v20.4+ required ! "
   ui_print "*******************************"
   exit 1
 }

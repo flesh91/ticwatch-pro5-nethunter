@@ -1,30 +1,30 @@
 #!/system/bin/sh
-# Налаштування застосунків NetHunter на TicWatch Pro 5 ПІСЛЯ того, як:
-#   - встановлено APK: com.offsec.nethunter, com.offsec.nhterm, com.offsec.nethunter.store
-#   - розгорнуто chroot у /data/local/nhsystem/kali-arm64 (install-chroot.sh)
-# Робить: root-політики Magisk для застосунків, дозволи сховища, Magisk-модуль із
-# busybox_nh у /system/bin (інакше застосунок його не бачить), nh-wlan, патч команд монітора.
-# Запускати від root: /debug_ramdisk/su -c 'sh setup-nethunter-apps.sh'
-# УВАГА: модуль busybox_nh вмикається лише ПІСЛЯ перезавантаження.
+# Set up the NetHunter apps on the TicWatch Pro 5 AFTER:
+#   - the APKs are installed: com.offsec.nethunter, com.offsec.nhterm, com.offsec.nethunter.store
+#   - the chroot is deployed at /data/local/nhsystem/kali-arm64 (install-chroot.sh)
+# Does: Magisk root policies for the apps, storage permissions, a Magisk module that puts
+# busybox_nh in /system/bin (otherwise the app cannot find it), nh-wlan, monitor command patch.
+# Run as root: /debug_ramdisk/su -c 'sh setup-nethunter-apps.sh'
+# NOTE: the busybox_nh module only takes effect AFTER a reboot.
 APP=com.offsec.nethunter
 KALI=/data/local/nhsystem/kali-arm64
 HERE=$(dirname "$(readlink -f "$0")")
 
 log() { echo "[setup] $*"; }
 
-# 1) root-політики Magisk для застосунків NetHunter (policy 2 = allow)
+# 1) Magisk root policies for the NetHunter apps (policy 2 = allow)
 for pkg in com.offsec.nethunter com.offsec.nhterm com.offsec.nethunter.store; do
   uid=$(pm list packages -U | grep "$pkg" | sed -nE 's/.*uid:([0-9]+).*/\1/p')
   [ -n "$uid" ] && magisk --sqlite "REPLACE INTO policies (uid,policy,until,logging,notification) VALUES ($uid,2,0,1,1)" && log "root -> $pkg (uid $uid)"
 done
 
-# 2) дозволи сховища головному застосунку (scoped storage)
+# 2) storage permissions for the main app (scoped storage)
 appops set $APP MANAGE_EXTERNAL_STORAGE allow 2>/dev/null
 appops set $APP LEGACY_STORAGE allow 2>/dev/null
 log "storage appops: $APP"
 
-# 3) Magisk-модуль: busybox_nh у /system/bin і /system/xbin (застосунок шукає його там).
-#    busybox_nh беремо з APK застосунку (armeabi для 32-біт userland).
+# 3) Magisk module: busybox_nh in /system/bin and /system/xbin (the app looks for it there).
+#    busybox_nh is taken from the app's APK (armeabi for the 32-bit userland).
 APK=$(pm path $APP | sed 's/package://' | head -1)
 M=/data/adb/modules/nethunter_bbfix
 rm -rf /data/local/tmp/nhx; mkdir -p /data/local/tmp/nhx
@@ -40,22 +40,22 @@ name=NetHunter busybox_nh in PATH
 version=v1
 versionCode=1
 author=flesh91
-description=Кладе busybox_nh у /system/bin, щоб застосунок NetHunter його знаходив (без Magisk-модуля NetHunter).
+description=Puts busybox_nh in /system/bin so the NetHunter app can find it (without the NetHunter Magisk module).
 P
-  log "Magisk-модуль nethunter_bbfix створено (діє після ребуту)"
+  log "Magisk module nethunter_bbfix created (applies after reboot)"
 else
-  log "busybox_nh-armeabi не знайдено в APK, модуль пропущено"
+  log "busybox_nh-armeabi not found in APK, module skipped"
 fi
 rm -rf /data/local/tmp/nhx
 
-# 4) nh-wlan у /data/adb/nh-bin (монітор on/off через con_mode)
+# 4) nh-wlan in /data/adb/nh-bin (monitor on/off via con_mode)
 mkdir -p /data/adb/nh-bin
 cp "$HERE/nh-wlan" /data/adb/nh-bin/nh-wlan
 chmod 0755 /data/adb/nh-bin/nh-wlan
 chcon u:object_r:system_file:s0 /data/adb/nh-bin/nh-wlan 2>/dev/null
 log "nh-wlan -> /data/adb/nh-bin/nh-wlan"
 
-# 5) патч команд монітора у базі Custom Commands (на нашому чипі замість airmon-ng)
+# 5) patch the monitor commands in the Custom Commands DB (use nh-wlan instead of airmon-ng on our chip)
 DB=/data/data/$APP/databases/CustomCommandsFragment
 BB=/system/bin/busybox_nh
 [ -x "$BB" ] || BB=/data/adb/modules/nethunter_bbfix/system/bin/busybox_nh
@@ -78,11 +78,11 @@ PY
     own=$(stat -c '%u:%g' "$DB"); ctx=$(ls -Zd "$DB" | awk '{print $1}')
     TMP=$("$BB" mktemp "$(dirname "$DB")/.nhcc.XXXXXX")
     cat "$WORK/db" > "$TMP"; chown "$own" "$TMP" 2>/dev/null; chcon "$ctx" "$TMP" 2>/dev/null; chmod 660 "$TMP"
-    mv -f "$TMP" "$DB" && log "команди монітора пропатчено -> nh-wlan" || rm -f "$TMP"
+    mv -f "$TMP" "$DB" && log "monitor commands patched -> nh-wlan" || rm -f "$TMP"
   fi
   rm -rf "$WORK"
 else
-  log "базу команд не патчено (застосунок ще не налаштований, або нема python3 у chroot)"
+  log "command DB not patched (app not configured yet, or no python3 in the chroot)"
 fi
 
-log "ГОТОВО. Перезавантаж годинник, щоб увімкнувся модуль busybox_nh."
+log "DONE. Reboot the watch to enable the busybox_nh module."

@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # nh-wlan monitor [channel] | managed | status
-# Монітор-режим для TicWatch Pro 5 (qcacld 2.0.9 / WCN3990) через перемикач con_mode.
-# УВАГА: це ГЛОБАЛЬНИЙ монітор (con_mode=4) — Wi-Fi на час монітора падає (нормально).
-# Запускати від root. Канали лише 2,4 ГГц (апаратне обмеження).
+# Monitor mode for the TicWatch Pro 5 (qcacld 2.0.9 / WCN3990) via the con_mode switch.
+# NOTE: this is a GLOBAL monitor (con_mode=4) - Wi-Fi drops while monitoring (expected).
+# Run as root. 2.4 GHz channels only (hardware limit).
 PARAM=/sys/module/qca_cld3_wlan/parameters/con_mode
 IF=wlan0
 NET=/sys/class/net
@@ -16,7 +16,7 @@ rd() { cat "$1" 2>/dev/null; }
 case "$1" in
   monitor)
     CH=${2:-6}
-    echo "[nh-wlan] -> monitor ch$CH (Wi-Fi тимчасово впаде, це нормально)"
+    echo "[nh-wlan] -> monitor ch$CH (Wi-Fi will drop for now, this is normal)"
     cur=$(settings get system $CW 2>/dev/null); echo "$cur" > "$STATE" 2>/dev/null
     settings put system $CW off 2>/dev/null
     svc wifi disable 2>/dev/null
@@ -26,10 +26,10 @@ case "$1" in
     ip link set dev "$IF" up 2>/dev/null
     [ -e "$CHNODE" ] && echo "$CH $BW" > "$CHNODE" 2>/dev/null
     echo "[nh-wlan] con_mode=$(rd $PARAM) type=$(rd $NET/$IF/type) (803=monitor) ch=$CH"
-    echo "[nh-wlan] захоплення на $IF, напр.: airodump-ng $IF"
+    echo "[nh-wlan] capture on $IF, e.g.: airodump-ng $IF"
     ;;
   managed|stop|off|back)
-    echo "[nh-wlan] -> managed (повертаю Wi-Fi)"
+    echo "[nh-wlan] -> managed (restoring Wi-Fi)"
     echo 0 > "$PARAM" 2>/dev/null
     sleep 1
     want=$(rd "$STATE"); [ "$want" = "null" ] && want=on; [ -z "$want" ] && want=on
