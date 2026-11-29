@@ -1,46 +1,61 @@
 #!/system/bin/sh
 # nh-wlan monitor [channel] | managed | status
-# Monitor mode for the TicWatch Pro 5 (qcacld 2.0.9 / WCN3990) via the con_mode switch.
-# NOTE: this is a GLOBAL monitor (con_mode=4) - Wi-Fi drops while monitoring (expected).
+# Loads the inject qca_cld3_wlan driver ON DEMAND for a monitor session, then
+# restores the stable stock driver afterwards. The inject driver is unstable if
+# left loaded during normal use: the watch constantly suspends/resumes Wi-Fi
+# (WOW wakeups), and the modified driver occasionally crashes its firmware on
+# those transitions, which drops Wi-Fi and sometimes reboots the watch. So the
+# stock driver stays loaded for daily use and inject is only swapped in here.
 # Run as root. 2.4 GHz channels only (hardware limit).
 PARAM=/sys/module/qca_cld3_wlan/parameters/con_mode
-IF=wlan0
-NET=/sys/class/net
-CHNODE=$NET/$IF/monitor_mode_channel
-CW=clockwork_wifi_setting
-BW=0
-STATE=/data/adb/nh-bin/.wifi_state
+IF=wlan0; NET=/sys/class/net; CHNODE=$NET/$IF/monitor_mode_channel
+CW=clockwork_wifi_setting; BW=0; STATE=/data/adb/nh-bin/.wifi_state
+INJECT_KO=/data/adb/modules/ticwatch_inject/qca_cld3_wlan.ko
+STOCK_KO=/vendor_dlkm/lib/modules/qca_cld3_wlan.ko
+INJECT_CORESIZE=10481664   # marker: the inject build's module core size
 
 rd() { cat "$1" 2>/dev/null; }
+is_inject() { [ "$(rd /sys/module/qca_cld3_wlan/coresize)" = "$INJECT_CORESIZE" ]; }
+wait_unused() { i=0; while [ $i -lt 15 ]; do u=$(lsmod | awk '/^qca_cld3_wlan/{print $3}'); { [ "$u" = "0" ] || [ -z "$u" ]; } && break; sleep 1; i=$((i+1)); done; }
+
+load_inject() {
+  is_inject && { echo "[nh-wlan] inject already loaded"; return 0; }
+  echo "[nh-wlan] loading inject driver..."; wait_unused
+  rmmod qca_cld3_wlan 2>/dev/null; sleep 1
+  insmod "$INJECT_KO" || { echo "[nh-wlan] insmod inject FAILED, restoring stock"; insmod "$STOCK_KO" 2>/dev/null; return 1; }
+  echo "[nh-wlan] inject loaded (coresize=$(rd /sys/module/qca_cld3_wlan/coresize))"
+}
+load_stock() {
+  is_inject || { echo "[nh-wlan] stock already loaded"; return 0; }
+  echo "[nh-wlan] restoring stock driver..."; wait_unused
+  rmmod qca_cld3_wlan 2>/dev/null; sleep 1
+  insmod "$STOCK_KO" 2>/dev/null || modprobe qca_cld3_wlan 2>/dev/null
+  echo "[nh-wlan] stock loaded (coresize=$(rd /sys/module/qca_cld3_wlan/coresize))"
+}
 
 case "$1" in
   monitor)
     CH=${2:-6}
-    echo "[nh-wlan] -> monitor ch$CH (Wi-Fi will drop for now, this is normal)"
+    echo "[nh-wlan] -> monitor ch$CH (Wi-Fi will drop; inject driver loads)"
     cur=$(settings get system $CW 2>/dev/null); echo "$cur" > "$STATE" 2>/dev/null
-    settings put system $CW off 2>/dev/null
-    svc wifi disable 2>/dev/null
-    sleep 2
-    echo 4 > "$PARAM" 2>/dev/null
-    sleep 1
+    settings put system $CW off 2>/dev/null; svc wifi disable 2>/dev/null; sleep 2
+    load_inject || exit 1
+    echo 4 > "$PARAM" 2>/dev/null; sleep 1
     ip link set dev "$IF" up 2>/dev/null
     [ -e "$CHNODE" ] && echo "$CH $BW" > "$CHNODE" 2>/dev/null
     echo "[nh-wlan] con_mode=$(rd $PARAM) type=$(rd $NET/$IF/type) (803=monitor) ch=$CH"
     echo "[nh-wlan] capture on $IF, e.g.: airodump-ng $IF"
     ;;
   managed|stop|off|back)
-    echo "[nh-wlan] -> managed (restoring Wi-Fi)"
-    echo 0 > "$PARAM" 2>/dev/null
-    sleep 1
+    echo "[nh-wlan] -> managed (restoring stock driver + Wi-Fi)"
+    echo 0 > "$PARAM" 2>/dev/null; sleep 1
+    load_stock
     want=$(rd "$STATE"); [ "$want" = "null" ] && want=on; [ -z "$want" ] && want=on
-    settings put system $CW "$want" 2>/dev/null
-    svc wifi enable 2>/dev/null
-    echo "[nh-wlan] con_mode=$(rd $PARAM) wifi_setting=$want"
+    settings put system $CW "$want" 2>/dev/null; svc wifi enable 2>/dev/null
+    echo "[nh-wlan] stock restored, wifi_setting=$want"
     ;;
   status)
-    echo "con_mode=$(rd $PARAM) type=$(rd $NET/$IF/type) chan_node=$([ -e "$CHNODE" ] && echo yes || echo no)"
+    echo "driver=$(is_inject && echo inject || echo stock) con_mode=$(rd $PARAM) type=$(rd $NET/$IF/type) chan_node=$([ -e "$CHNODE" ] && echo yes || echo no)"
     ;;
-  *)
-    echo "usage: nh-wlan monitor [channel] | managed | status"
-    ;;
+  *) echo "usage: nh-wlan monitor [channel] | managed | status" ;;
 esac

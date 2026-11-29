@@ -16,7 +16,7 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 | 2a | Build qcacld-3.0 2.0.9.22D equivalent to stock (Kbuild, `wear` profile) | ✅ replaces stock with no reboot — [report](docs/stage2-build.uk.md) |
 | 2b | Data cable, unlock, root (Magisk), monitor mode | ✅ monitor works (944 frames in 15 s) — [root](docs/root.uk.md), [monitor](docs/monitor.uk.md) |
 | 2c | **Mgmt-frame injection** on Adrastea | ✅ **works, confirmed over the air** (48/50 deauth frames caught by an independent sniffer) |
-| 3 | **Magisk module** auto-swapping the driver | ✅ verified on device |
+| 3 | **Magisk module** ships the inject driver, loaded on demand (stock stays for stability) | ✅ verified on device |
 | 4 | **NetHunter userland** (Kali chroot + app/terminal) | ✅ working — see [nethunter/](nethunter/) |
 
 2.4 GHz only (`BandCapability=1` in the stock firmware).
@@ -25,7 +25,7 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 
 - A custom `qcacld-3.0` build (`wear` profile, equivalent to stock by symbol CRCs) with an injection patch (`wlan-inject/`, applied by `apply.sh`).
 - Mgmt-frame injection: a hidden AP vdev + transmit via `wmi_mgmt_unified_cmd_send`, with heavy work moved to a workqueue (because `ndo_start_xmit` runs in atomic context).
-- After a reboot the Magisk module swaps the stock `qca_cld3_wlan` for the injection build (`rmmod` → `insmod`); the stock kernel is untouched.
+- The inject driver is unstable if left loaded during normal use: a watch constantly suspends and resumes Wi-Fi (WOW wakeups), and the modified driver occasionally crashes its firmware on those transitions, which drops Wi-Fi and sometimes reboots the watch. So the stable stock `qca_cld3_wlan` stays loaded, and `nh-wlan` swaps the injection build in on demand for a monitor session (`rmmod` → `insmod`) and back out afterwards. The stock kernel is untouched.
 
 ## Install
 
@@ -33,10 +33,10 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 
 1. Grab `ticwatch-inject-vX.Y.zip` from [Releases](../../releases).
 2. Install it as a regular Magisk module: `magisk --install-module ticwatch-inject-vX.Y.zip` (or Magisk app → Modules → Install from storage).
-3. **Reboot** the watch. After boot the module swaps the driver itself; log at `/data/adb/modules/ticwatch_inject/swap.log`.
-4. Check: `cat /sys/module/qca_cld3_wlan/coresize` should show the injection build (smaller than stock).
+3. **Reboot** the watch. The stable stock driver stays loaded for daily use.
+4. Load the inject driver only for a capture session: `nh-wlan monitor [channel]` swaps it in and enters monitor mode; `nh-wlan managed` swaps the stock driver back and restores Wi-Fi. `nh-wlan status` shows which driver is loaded.
 
-To disable — turn off/remove the module in Magisk and reboot: the stock driver comes back.
+To disable — turn off/remove the module in Magisk and reboot: only the stock driver remains.
 
 ## Build from source
 

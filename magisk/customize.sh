@@ -7,7 +7,8 @@ case "$DEV" in
   *) abort "! TicWatch Pro 5 only (dace/monaco). Aborting." ;;
 esac
 [ -f "$MODPATH/qca_cld3_wlan.ko" ] || abort "! qca_cld3_wlan.ko is missing from the module"
-ui_print "- The driver is swapped automatically after a reboot"
+ui_print "- Stock driver stays for daily use (stable)"
+ui_print "- Load inject on demand: nh-wlan monitor [ch] / nh-wlan managed"
 ui_print "- Swap log: /data/adb/modules/ticwatch_inject/swap.log"
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
