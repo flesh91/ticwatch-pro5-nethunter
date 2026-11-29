@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# TicWatch Pro 5: wifite with a two-line target list on narrow (watch) terminals.
+# Lives in /usr/local/sbin, ahead of /usr/sbin/wifite in PATH; the wifite package is untouched.
+import sys
+sys.path.insert(0, '/usr/local/lib/nh-watch')
+try:
+    import wifite_narrow
+    wifite_narrow.patch()
+except Exception:
+    pass
+from wifite import wifite
+wifite.main()
