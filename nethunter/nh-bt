@@ -1,0 +1,75 @@
+#!/system/bin/sh
+# nh-bt on | off | status
+# Hands the watch's built-in Bluetooth to Linux (BlueZ in the Kali chroot) and back.
+#
+# The Bluetooth controller lives inside the Slate co-processor and only the Android
+# Bluetooth HAL knows how to power it up and talk to it. So instead of driving the UART
+# directly, bluebinder (in the chroot) opens the HAL over hwbinder and bridges its HCI
+# traffic into a virtual controller (/dev/vhci, hci_vhci.ko from the Magisk module).
+# BlueZ tools then see a normal hciN with the watch's real address.
+#
+# While Linux has Bluetooth, Android Bluetooth is off: the watch is not connected to the
+# phone. "nh-bt off" gives it back. The NetHunter app's Bluetooth Arsenal
+# (Bluebinder Start/Stop) does the same thing.
+# Run as root.
+KALI=/data/local/nhsystem/kali-arm64
+VHCI_KO=/data/adb/modules/ticwatch_inject/hci_vhci.ko
+LOG=/data/local/tmp/bluebinder.log
+CH="chroot $KALI /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C"
+
+say() { echo "[nh-bt] $*"; }
+android_bt_state() { dumpsys bluetooth_manager 2>/dev/null | sed -n 's/^  state: //p' | head -n1; }
+hci_name() { ls /sys/class/bluetooth 2>/dev/null | grep -E '^hci[0-9]+$' | head -n1; }
+
+stop_bluebinder() {
+  pidof bluebinder >/dev/null || return 0
+  pkill -INT bluebinder 2>/dev/null
+  i=0; while pidof bluebinder >/dev/null && [ $i -lt 5 ]; do sleep 1; i=$((i+1)); done
+  pkill -9 bluebinder 2>/dev/null
+}
+
+case "$1" in
+  on)
+    [ -x "$KALI/usr/sbin/bluebinder" ] || { say "bluebinder is not installed in the chroot (run setup-nethunter-apps.sh)"; exit 1; }
+    if ! lsmod | grep -q '^hci_vhci'; then
+      insmod "$VHCI_KO" || { say "insmod hci_vhci FAILED"; exit 1; }
+    fi
+    if pidof bluebinder >/dev/null; then say "already on ($(hci_name))"; exit 0; fi
+    say "Android Bluetooth off (the phone link drops until 'nh-bt off')"
+    cmd bluetooth_manager disable >/dev/null 2>&1
+    i=0; while [ "$(android_bt_state)" != "OFF" ] && [ $i -lt 15 ]; do sleep 1; i=$((i+1)); done
+    sleep 1
+    say "starting bluebinder (log: $LOG)"
+    nohup $CH /usr/sbin/bluebinder > "$LOG" 2>&1 &
+    i=0; while ! grep -q "Successfully initialized vhci" "$LOG" 2>/dev/null && [ $i -lt 25 ]; do sleep 1; i=$((i+1)); done
+    HCI=$(hci_name)
+    if [ -z "$HCI" ] || ! grep -q "Successfully initialized vhci" "$LOG"; then
+      say "bluebinder did not come up:"; tail -n 8 "$LOG"
+      stop_bluebinder; cmd bluetooth_manager enable >/dev/null 2>&1
+      exit 1
+    fi
+    # bring the controller up with both BR/EDR and LE (hciconfig up alone leaves LE off)
+    IDX=${HCI#hci}
+    $CH btmgmt --index "$IDX" power off >/dev/null 2>&1
+    $CH btmgmt --index "$IDX" le on >/dev/null 2>&1
+    $CH btmgmt --index "$IDX" bredr on >/dev/null 2>&1
+    $CH btmgmt --index "$IDX" power on >/dev/null 2>&1
+    say "ready: $HCI $($CH hciconfig "$HCI" 2>/dev/null | sed -n 's/.*BD Address: \([0-9A-F:]*\).*/\1/p')"
+    say "scan: btmgmt find | bluetoothctl (after 'service dbus start; bluetoothd &')"
+    ;;
+  off)
+    stop_bluebinder
+    say "bluebinder stopped"
+    cmd bluetooth_manager enable >/dev/null 2>&1
+    i=0; while [ "$(android_bt_state)" != "ON" ] && [ $i -lt 15 ]; do sleep 1; i=$((i+1)); done
+    say "Android Bluetooth: $(android_bt_state)"
+    ;;
+  status)
+    lsmod | grep -q '^hci_vhci' && say "hci_vhci: loaded" || say "hci_vhci: NOT loaded"
+    P=$(pidof bluebinder); [ -n "$P" ] && say "bluebinder: running (pid $P)" || say "bluebinder: stopped"
+    say "Linux controller: $(hci_name || true)"
+    say "Android Bluetooth: $(android_bt_state)"
+    ;;
+  *)
+    echo "usage: nh-bt on | off | status"; exit 2 ;;
+esac

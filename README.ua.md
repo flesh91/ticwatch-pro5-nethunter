@@ -18,6 +18,7 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 | 2c | **Ін'єкція mgmt-кадрів** на Adrastea | ✅ **працює, підтверджено в ефірі** (48/50 deauth спіймано незалежним сніфером) |
 | 3 | **Magisk-модуль** постачає inject-драйвер, вантажиться на вимогу (стоковий лишається для стабільності) | ✅ перевірено на пристрої |
 | 4 | **NetHunter userland** (Kali chroot + застосунок/термінал) | ✅ працює — див. [nethunter/](nethunter/) |
+| 5 | **Bluetooth для Kali** (BlueZ / Bluetooth Arsenal на вбудованому контролері) | ✅ пошук працює (bluetoothctl, btmgmt), див. нижче |
 
 Лише 2,4 ГГц (`BandCapability=1` у стоковій прошивці).
 
@@ -26,6 +27,17 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 - Своя збірка `qcacld-3.0` (профіль `wear`, еквівалентна стоковій за CRC символів) з патчем ін'єкції (`wlan-inject/`, накладається `apply.sh`).
 - Ін'єкція mgmt-кадрів: прихований AP-vdev + передача через `wmi_mgmt_unified_cmd_send`, важка робота винесена у workqueue (бо `ndo_start_xmit` працює в атомарному контексті).
 - Inject-драйвер нестабільний, якщо тримати його завантаженим під час звичайного користування: годинник постійно присипляє й будить Wi-Fi (WOW-wakeup), і модифікований драйвер іноді кладе свою прошивку на цих переходах, через що падає Wi-Fi, а подеколи й ребутиться годинник. Тому стоковий `qca_cld3_wlan` лишається завантаженим, а `nh-wlan` підмінює inject-збірку на вимогу на час монітор-сесії (`rmmod` → `insmod`) і повертає стоковий після. Стокове ядро не чіпається.
+- Модуль також містить бутанімацію NetHunter: Wear OS-варіант із `kali-nethunter-installer`, перемальований під круглий екран 466×466. Magisk накладає її поверх `/system/media/bootanimation.zip`, тому після видалення модуля повертається стокова.
+
+## Bluetooth (BlueZ у chroot)
+
+Bluetooth-контролер сидить у співпроцесорі Slate, і вмикати його вміє лише Android Bluetooth HAL, тому UART не можна просто віддати ядру. Натомість:
+
+- `hci_vhci.ko` (зібраний під стокове ядро так само, як Wi-Fi драйвер, `build/build-vhci.sh`) дає віртуальний контролер `/dev/vhci`. Модуль вантажить його під час старту; поки його не відкрито, він нічого не робить.
+- `bluebinder` ([mer-hybris](https://github.com/mer-hybris/bluebinder), зібраний під armhf-chroot скриптом `build/build-bluebinder.sh`) відкриває HAL через hwbinder і передає його HCI-трафік у `/dev/vhci`. BlueZ бачить `hci0` зі справжньою адресою годинника (Qualcomm, Bluetooth 5.3).
+- `nh-bt on` вимикає Android Bluetooth, запускає bluebinder і вмикає `hci0` з BR/EDR і LE; `nh-bt off` зупиняє його й повертає Bluetooth Android; `nh-bt status` показує стан. **Bluetooth Arsenal** у застосунку NetHunter (Bluebinder Start/Stop) працює так само.
+
+Поки Bluetooth у Linux, годинник не з'єднаний із телефоном. Для пошуку використовуй `bluetoothctl` або `btmgmt find`: ядро вмикає розширене сканування Bluetooth 5, після чого контролер відхиляє застарілі команди `hcitool lescan`.
 
 ## Встановлення
 
@@ -35,12 +47,13 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 2. Встанови як звичайний Magisk-модуль: `magisk --install-module ticwatch-inject-vX.Y.zip` (або через застосунок Magisk → Modules → Install from storage).
 3. **Перезавантаж** годинник. Стабільний стоковий драйвер лишається для щоденного користування. Inject вантаж лише на час захоплення: `nh-wlan monitor [канал]` підмінює його й вмикає монітор, `nh-wlan managed` повертає стоковий і Wi-Fi; `nh-wlan status` показує, який драйвер завантажено.
 4. Перевірка: `cat /sys/module/qca_cld3_wlan/coresize` має показати inject-збірку (менший розмір, ніж стоковий).
+5. Для Bluetooth у Kali: один раз запусти `nethunter/setup-nethunter-apps.sh` (ставить `nh-bt` і bluebinder у chroot), далі `nh-bt on` / `nh-bt off`.
 
 Вимкнути — вимкни/видали модуль у Magisk і перезавантаж: повернеться стоковий драйвер.
 
 ## Збірка з джерел
 
-Драйвер і модуль збираються без годинника (потрібен Docker). Джерела й кроки — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); патч ін'єкції — `wlan-inject/apply.sh`; пакування модуля — `build/make-magisk-zip.sh`.
+Драйвер і модуль збираються без годинника (потрібен Docker). Джерела й кроки — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); патч ін'єкції — `wlan-inject/apply.sh`; Bluetooth: `build/build-vhci.sh` і `build/build-bluebinder.sh`; пакування модуля — `build/make-magisk-zip.sh`.
 
 ## Підключення годинника (adb по Wi-Fi)
 

@@ -3,7 +3,8 @@
 #   - the APKs are installed: com.offsec.nethunter, com.offsec.nhterm, com.offsec.nethunter.store
 #   - the chroot is deployed at /data/local/nhsystem/kali-arm64 (install-chroot.sh)
 # Does: Magisk root policies for the apps, storage permissions, a Magisk module that puts
-# busybox_nh in /system/bin (otherwise the app cannot find it), nh-wlan, monitor command patch.
+# busybox_nh in /system/bin (otherwise the app cannot find it), nh-wlan, monitor command patch,
+# a narrow-screen target list for wifite, Bluetooth for the chroot (nh-bt + bluebinder).
 # Run as root: /debug_ramdisk/su -c 'sh setup-nethunter-apps.sh'
 # NOTE: the busybox_nh module only takes effect AFTER a reboot.
 APP=com.offsec.nethunter
@@ -83,6 +84,40 @@ PY
   rm -rf "$WORK"
 else
   log "command DB not patched (app not configured yet, or no python3 in the chroot)"
+fi
+
+# 6) wifite: two-line target list on the narrow watch terminal (package untouched;
+#    /usr/local/sbin/wifite runs ahead of /usr/sbin/wifite in the chroot PATH)
+if [ -d "$KALI/usr/lib/python3/dist-packages/wifite" ]; then
+  mkdir -p "$KALI/usr/local/lib/nh-watch" "$KALI/usr/local/sbin"
+  cp "$HERE/wifite-narrow/wifite_narrow.py" "$KALI/usr/local/lib/nh-watch/wifite_narrow.py"
+  cp "$HERE/wifite-narrow/wifite" "$KALI/usr/local/sbin/wifite"
+  chmod 0644 "$KALI/usr/local/lib/nh-watch/wifite_narrow.py"; chmod 0755 "$KALI/usr/local/sbin/wifite"
+  log "wifite narrow-screen list -> $KALI/usr/local/sbin/wifite"
+else
+  log "wifite not installed in the chroot, narrow list skipped"
+fi
+
+# 7) Bluetooth for the chroot: nh-bt + bluebinder (armhf bundle shipped in the Magisk module).
+#    bluebinder bridges the Android Bluetooth HAL into /dev/vhci (hci_vhci.ko, loaded on boot by the
+#    module), so BlueZ and the NetHunter Bluetooth Arsenal see the watch's own controller as hci0.
+#    The app's Arsenal looks for /usr/sbin/bluebinder; the link keeps the real file in /usr/local.
+cp "$HERE/nh-bt" /data/adb/nh-bin/nh-bt
+chmod 0755 /data/adb/nh-bin/nh-bt
+chcon u:object_r:system_file:s0 /data/adb/nh-bin/nh-bt 2>/dev/null
+log "nh-bt -> /data/adb/nh-bin/nh-bt"
+BBSRC=/data/adb/modules/ticwatch_inject/bluebinder
+if [ -x "$BBSRC/bluebinder" ] && [ -d "$KALI/usr" ]; then
+  mkdir -p "$KALI/usr/local/lib/nh-watch" "$KALI/usr/local/sbin"
+  cp "$BBSRC"/lib*.so.* "$KALI/usr/local/lib/nh-watch/"
+  cp "$BBSRC/bluebinder" "$KALI/usr/local/sbin/bluebinder"
+  chmod 0644 "$KALI"/usr/local/lib/nh-watch/lib*.so.*; chmod 0755 "$KALI/usr/local/sbin/bluebinder"
+  [ -e "$KALI/usr/sbin/bluebinder" ] || ln -s ../local/sbin/bluebinder "$KALI/usr/sbin/bluebinder"
+  # libgbinder: Android 13 binder protocols
+  [ -f "$KALI/etc/gbinder.conf" ] || printf '[General]\nApiLevel = %s\n' "$(getprop ro.build.version.sdk)" > "$KALI/etc/gbinder.conf"
+  log "bluebinder -> $KALI/usr/local/sbin/bluebinder (+ /usr/sbin link, libs in /usr/local/lib/nh-watch)"
+else
+  log "bluebinder not installed (module without bluebinder/, or no chroot yet)"
 fi
 
 log "DONE. Reboot the watch to enable the busybox_nh module."

@@ -18,6 +18,7 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 | 2c | **Mgmt-frame injection** on Adrastea | ✅ **works, confirmed over the air** (48/50 deauth frames caught by an independent sniffer) |
 | 3 | **Magisk module** ships the inject driver, loaded on demand (stock stays for stability) | ✅ verified on device |
 | 4 | **NetHunter userland** (Kali chroot + app/terminal) | ✅ working — see [nethunter/](nethunter/) |
+| 5 | **Bluetooth for Kali** (BlueZ / Bluetooth Arsenal on the built-in controller) | ✅ discovery works (bluetoothctl, btmgmt), see below |
 
 2.4 GHz only (`BandCapability=1` in the stock firmware).
 
@@ -26,6 +27,17 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 - A custom `qcacld-3.0` build (`wear` profile, equivalent to stock by symbol CRCs) with an injection patch (`wlan-inject/`, applied by `apply.sh`).
 - Mgmt-frame injection: a hidden AP vdev + transmit via `wmi_mgmt_unified_cmd_send`, with heavy work moved to a workqueue (because `ndo_start_xmit` runs in atomic context).
 - The inject driver is unstable if left loaded during normal use: a watch constantly suspends and resumes Wi-Fi (WOW wakeups), and the modified driver occasionally crashes its firmware on those transitions, which drops Wi-Fi and sometimes reboots the watch. So the stable stock `qca_cld3_wlan` stays loaded, and `nh-wlan` swaps the injection build in on demand for a monitor session (`rmmod` → `insmod`) and back out afterwards. The stock kernel is untouched.
+- The module also ships the NetHunter boot animation (the Wear OS variant from `kali-nethunter-installer`, re-rendered to 466×466 for the round screen). Magisk overlays it on `/system/media/bootanimation.zip`, so removing the module restores the stock one.
+
+## Bluetooth (BlueZ in the chroot)
+
+The Bluetooth controller sits inside the Slate co-processor, and only the Android Bluetooth HAL knows how to power it up, so the UART cannot simply be attached to the kernel. Instead:
+
+- `hci_vhci.ko` (built for the stock kernel like the Wi-Fi driver, `build/build-vhci.sh`) gives a virtual controller, `/dev/vhci`. The module loads it on boot; it is passive until opened.
+- `bluebinder` ([mer-hybris](https://github.com/mer-hybris/bluebinder), built for the armhf chroot by `build/build-bluebinder.sh`) opens the HAL over hwbinder and bridges its HCI traffic into `/dev/vhci`. BlueZ then sees `hci0` with the watch's real address (Qualcomm, Bluetooth 5.3).
+- `nh-bt on` turns Android Bluetooth off, starts bluebinder and powers `hci0` up with BR/EDR + LE; `nh-bt off` stops it and gives Bluetooth back to Android; `nh-bt status`. The NetHunter app's **Bluetooth Arsenal** (Bluebinder Start/Stop) works the same way.
+
+While Linux has Bluetooth, the watch is not connected to the phone. Use `bluetoothctl` or `btmgmt find` for scanning: the kernel uses Bluetooth 5 extended scanning, after which the controller rejects the legacy commands of `hcitool lescan`.
 
 ## Install
 
@@ -35,12 +47,13 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 2. Install it as a regular Magisk module: `magisk --install-module ticwatch-inject-vX.Y.zip` (or Magisk app → Modules → Install from storage).
 3. **Reboot** the watch. The stable stock driver stays loaded for daily use.
 4. Load the inject driver only for a capture session: `nh-wlan monitor [channel]` swaps it in and enters monitor mode; `nh-wlan managed` swaps the stock driver back and restores Wi-Fi. `nh-wlan status` shows which driver is loaded.
+5. For Bluetooth in Kali: run `nethunter/setup-nethunter-apps.sh` once (installs `nh-bt` and bluebinder into the chroot), then `nh-bt on` / `nh-bt off`.
 
 To disable — turn off/remove the module in Magisk and reboot: only the stock driver remains.
 
 ## Build from source
 
-The driver and module build without the watch (Docker required). Sources and steps — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); the injection patch — `wlan-inject/apply.sh`; module packaging — `build/make-magisk-zip.sh`.
+The driver and module build without the watch (Docker required). Sources and steps — [docs/stage2-build.uk.md](docs/stage2-build.uk.md); the injection patch — `wlan-inject/apply.sh`; Bluetooth: `build/build-vhci.sh` and `build/build-bluebinder.sh`; module packaging — `build/make-magisk-zip.sh`.
 
 ## Connecting the watch (adb over Wi-Fi)
 

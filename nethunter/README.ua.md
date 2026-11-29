@@ -6,8 +6,10 @@
 
 ## Що тут
 - `install-chroot.sh` — розпакувати Kali rootfs у `/data/local/nhsystem/kali-arm64`.
-- `setup-nethunter-apps.sh` — видати root застосункам NetHunter, покласти `busybox_nh` у `/system/bin` (Magisk-модуль), розгорнути `nh-wlan`, пропатчити команди монітора.
+- `setup-nethunter-apps.sh` — видати root застосункам NetHunter, покласти `busybox_nh` у `/system/bin` (Magisk-модуль), розгорнути `nh-wlan` і `nh-bt`, пропатчити команди монітора, поставити в chroot список для wifite і bluebinder.
 - `nh-wlan` — монітор on/off для цього чипа через перемикач `con_mode` у qcacld.
+- `nh-bt`: віддає вбудований Bluetooth у BlueZ у chroot (`nh-bt on`) і назад Android (`nh-bt off`) через bluebinder і `hci_vhci`.
+- `wifite-narrow/`: список цілей wifite у два рядки для вузького термінала годинника (ставиться як `/usr/local/sbin/wifite` у chroot; пакет wifite не змінюється).
 - `bootkali.sh` — зайти в chroot зі звичайного root-шела (монтує proc/sys/dev, працює на SELinux Enforcing).
 
 ## Передумови
@@ -27,6 +29,7 @@
 - **Із застосунку NetHunter** (Custom Commands): «Start wlan0 in monitor mode» запускає `nh-wlan monitor 6`, «Stop wlan0 monitor mode» запускає `nh-wlan managed`.
 - **З термінала**: `nh-wlan monitor 6`, далі зайти в chroot і запустити `airodump-ng wlan0`, `aireplay-ng` тощо. `nh-wlan managed` повертає Wi-Fi.
 - Простий chroot-шел без застосунку: `sh bootkali.sh`.
+- **Bluetooth**: `nh-bt on`, далі в chroot `bluetoothctl` (після `service dbus start; bluetoothd &`) або `btmgmt find`. `nh-bt off` знову з'єднує годинник із телефоном. У застосунку те саме робить Bluetooth Arsenal → Bluebinder Start/Stop.
 
 ## Нотатки й обмеження
 - Монітор тут **глобальний** (`con_mode=4`): Wi-Fi на час монітора падає, тож керуй з термінала на самому годиннику (adb по Wi-Fi теж відвалюється). `nh-wlan managed` повертає Wi-Fi.
