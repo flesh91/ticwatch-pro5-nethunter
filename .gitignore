@@ -4,6 +4,7 @@ stock/
 *.ko
 *.img
 *.zip
+!magisk/system/media/bootanimation.zip
 .DS_Store
 csbuild/
 out/
