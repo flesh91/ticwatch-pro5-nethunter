@@ -17,8 +17,12 @@ Scripts to bring up the Kali NetHunter userland (Kali chroot + NetHunter app / t
 - Root (Magisk), adb over Wi-Fi.
 
 ## Setup
-1. Install the NetHunter apps (APKs from `store.nethunter.com/repo/`):
-   `com.offsec.nethunter`, `com.offsec.nhterm`, `com.offsec.nethunter.store`. They include `armeabi-v7a`, so they run on the 32-bit userland.
+1. Install the NetHunter apps. For the round screen, use the watch builds:
+   [NetHunter-App-Wear](https://github.com/flesh91/NetHunter-App-Wear/releases) (`com.offsec.nethunter`) and
+   [NetHunter-Terminal-Wear](https://github.com/flesh91/NetHunter-Terminal-Wear/releases) (`com.offsec.nhterm`);
+   the NetHunter Store (`com.offsec.nethunter.store`) comes from `store.nethunter.com/repo/`. They include
+   `armeabi-v7a`, so they run on the 32-bit userland. The watch builds are signed with a different key than the
+   Store builds, so uninstall a Store build of the same app first.
 2. Get a Kali rootfs (`kali-nethunter-rootfs-full-armhf.tar.xz` from `kali.download/nethunter-images/current/rootfs/`), push it to `/data/local/tmp/kali-rootfs.tar.xz`, then run `install-chroot.sh`.
 3. Run `setup-nethunter-apps.sh`.
 4. **Reboot** (the `busybox_nh` Magisk module only applies on boot).
@@ -35,7 +39,7 @@ The watch has a 64-bit kernel (aarch64) with COMPAT; the Android userland is 32-
 ## Notes and limits
 - Monitor mode here is **global** (`con_mode=4`): Wi-Fi drops while monitoring, so drive it from the on-device terminal (adb over Wi-Fi drops too). `nh-wlan managed` brings Wi-Fi back.
 - **2.4 GHz only** (hardware limit; see the repo root README).
-- The NetHunter app UI is laid out for phones, so on the round screen some controls sit under the bezel. The terminal is the reliable interface.
+- The Store builds of the NetHunter app and terminal are laid out for phones, so on the round screen some controls sit under the bezel. The watch builds above fix that.
 
 ## Authorized use only
 Transmit and capture only on networks you own or have explicit written permission to test.

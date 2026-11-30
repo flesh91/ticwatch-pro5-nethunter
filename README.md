@@ -22,6 +22,19 @@ A continuation of the work for the Nothing Phone (3), where the same approach al
 
 2.4 GHz only (`BandCapability=1` in the stock firmware).
 
+## Watch apps
+
+The NetHunter app, the NetHunter terminal and a matching watch face, adapted for the round screen.
+Each has its own repository with the APK in Releases:
+
+| App | Repository | What it adds |
+|---|---|---|
+| Watch face | [NetHunter-WatchFace](https://github.com/flesh91/NetHunter-WatchFace) | ASCII Kali dragon, dot-matrix clock, Kali prompt with heart rate / steps / weather / battery, 6 themes, always-on mode |
+| Terminal | [NetHunter-Terminal-Wear](https://github.com/flesh91/NetHunter-Terminal-Wear) | text area fitted to the circle, key rows above and below it, crown scrolling, Wear-style lists |
+| NetHunter app | [NetHunter-App-Wear](https://github.com/flesh91/NetHunter-App-Wear) | top-down section menu, crown scrolling, layouts fitted to the circle, the watch face's always-on mode while the app is open |
+
+![Watch face, terminal and the NetHunter app on the TicWatch Pro 5](docs/images/watch-apps.png)
+
 ## How it works
 
 - A custom `qcacld-3.0` build (`wear` profile, equivalent to stock by symbol CRCs) with an injection patch (`wlan-inject/`, applied by `apply.sh`).

@@ -22,6 +22,19 @@ Kali NetHunter на годиннику Mobvoi **TicWatch Pro 5** (`dace`, Snapdr
 
 Лише 2,4 ГГц (`BandCapability=1` у стоковій прошивці).
 
+## Застосунки для годинника
+
+Застосунок NetHunter, термінал NetHunter і циферблат у тому ж стилі, адаптовані під круглий екран.
+У кожного свій репозиторій з APK у Releases:
+
+| Що | Репозиторій | Що дає |
+|---|---|---|
+| Циферблат | [NetHunter-WatchFace](https://github.com/flesh91/NetHunter-WatchFace) | ASCII-дракон Kali, матричний годинник, промпт Kali з пульсом / кроками / погодою / зарядом, 6 тем, режим AOD |
+| Термінал | [NetHunter-Terminal-Wear](https://github.com/flesh91/NetHunter-Terminal-Wear) | текстова область під коло, ряди клавіш над і під нею, прокрутка коронкою, списки в стилі Wear |
+| Застосунок NetHunter | [NetHunter-App-Wear](https://github.com/flesh91/NetHunter-App-Wear) | меню розділів згори, прокрутка коронкою, розмітка під коло, AOD циферблата, поки відкрито застосунок |
+
+![Циферблат, термінал і застосунок NetHunter на TicWatch Pro 5](docs/images/watch-apps.png)
+
 ## Як це працює
 
 - Своя збірка `qcacld-3.0` (профіль `wear`, еквівалентна стоковій за CRC символів) з патчем ін'єкції (`wlan-inject/`, накладається `apply.sh`).

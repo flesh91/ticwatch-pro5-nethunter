@@ -17,7 +17,7 @@
 - Root (Magisk), adb по Wi-Fi.
 
 ## Налаштування
-1. Встановити застосунки NetHunter (APK зі `store.nethunter.com/repo/`): `com.offsec.nethunter`, `com.offsec.nhterm`, `com.offsec.nethunter.store`. Вони мають `armeabi-v7a`, тож ідуть на 32-біт userland.
+1. Встановити застосунки NetHunter. Для круглого екрана беріть збірки для годинника: [NetHunter-App-Wear](https://github.com/flesh91/NetHunter-App-Wear/releases) (`com.offsec.nethunter`) і [NetHunter-Terminal-Wear](https://github.com/flesh91/NetHunter-Terminal-Wear/releases) (`com.offsec.nhterm`); NetHunter Store (`com.offsec.nethunter.store`) зі `store.nethunter.com/repo/`. Вони мають `armeabi-v7a`, тож ідуть на 32-біт userland. Збірки для годинника підписані іншим ключем, ніж версії зі Store, тож спершу видаліть Store-версію того самого застосунку.
 2. Взяти Kali rootfs (`kali-nethunter-rootfs-full-armhf.tar.xz` зі `kali.download/nethunter-images/current/rootfs/`), запушити у `/data/local/tmp/kali-rootfs.tar.xz`, потім запустити `install-chroot.sh`.
 3. Запустити `setup-nethunter-apps.sh`.
 4. **Перезавантажити** (Magisk-модуль `busybox_nh` вмикається лише на буті).
@@ -34,7 +34,7 @@
 ## Нотатки й обмеження
 - Монітор тут **глобальний** (`con_mode=4`): Wi-Fi на час монітора падає, тож керуй з термінала на самому годиннику (adb по Wi-Fi теж відвалюється). `nh-wlan managed` повертає Wi-Fi.
 - **Лише 2,4 ГГц** (апаратне обмеження, див. README кореня репо).
-- UI застосунку NetHunter розрахований на телефони, тож на круглому екрані частина елементів ховається під рамку. Надійний інтерфейс це термінал.
+- Версії застосунку й термінала NetHunter зі Store розраховані на телефони, тож на круглому екрані частина елементів ховається під рамку. Збірки для годинника вище це виправляють.
 
 ## Лише авторизоване використання
 Передавай і захоплюй трафік лише у мережах, які належать тобі або на тестування яких маєш явний письмовий дозвіл.
